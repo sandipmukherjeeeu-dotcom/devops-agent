@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevOps Agent | Operations Console</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><div class="brand"><div class="logo">D<span>_</span></div><div>DevOps Agent<small>Operations console</small></div></div><div id="identity" class="pill">Disconnected</div></header>
+<main>
+<section class="intro"><div><h1>Infrastructure operations</h1><p>Diagnostics, evidence and governed review workflows.</p></div><div class="safe"><span class="dot"></span> Read-only diagnostics</div></section>
+<section class="panel auth"><div><h2>Connect to console</h2><p>Use your assigned operator, viewer or approver token.</p></div><form id="login"><input id="token" type="password" autocomplete="off" placeholder="Access token" aria-label="Access token" required><button>Connect</button><button type="button" id="logout" class="secondary">Disconnect</button></form></section>
+<div id="message" role="status" aria-live="polite"></div>
+<section class="stats" aria-label="Overview"><div class="panel metric"><small>Assets observed</small><strong id="assetCount">—</strong></div><div class="panel metric"><small>Recent assessments</small><strong id="runCount">—</strong></div><div class="panel metric"><small>Latest critical findings</small><strong id="criticalCount">—</strong></div><div class="panel metric"><small>Pending reviews (recent)</small><strong id="pendingCount">—</strong></div></section>
+<div class="layout">
+<section class="panel"><h2>Diagnostic agent</h2><p>Choose an observed asset and task, or ask a diagnostic question.</p><form id="runForm">
+<label for="asset">Asset</label><select id="asset"><option value="local">local · runtime</option></select>
+<label for="task">Assessment</label><select id="task"><option value="overview">Infrastructure overview</option><option value="health">CPU, memory and storage</option><option value="workloads">Workload health</option><option value="pipeline">CI/CD pipelines</option><option value="change_review">Terraform change review</option><option value="database">Database reliability</option><option value="cost">Cloud cost review</option></select>
+<label for="question">Optional diagnostic question</label><input id="question" maxlength="400" placeholder="How is memory utilization?">
+<label class="check"><input type="checkbox" id="ai"> Generate optional local AI summary</label>
+<button id="runBtn" disabled>Run diagnostic</button></form>
+<h3>Latest evidence</h3><div id="evidence" class="empty">Connect and run an assessment to see results.</div></section>
+<section class="panel"><div class="section-head"><h2>Recent assessments</h2><button class="secondary" id="refresh">Refresh</button></div><div id="runs" class="empty">No data loaded.</div><h3>Review queue</h3><div id="plans" class="empty">No review plans loaded.</div></section>
+</div>
+<section class="panel"><h2>Audit trail</h2><div id="audit" class="empty">No audit activity loaded.</div></section>
+</main>
+<footer>DevOps Agent · Approval records do not perform infrastructure changes.</footer>
+</body></html>
