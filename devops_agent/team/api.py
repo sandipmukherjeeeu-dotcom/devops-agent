@@ -7,6 +7,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from .models import Ticket, Development, QA, Release, Decision
 from .store import TeamStore
+from .github_ci import configuration, refresh as refresh_ci, gate as ci_gate
 from .agents import plan, development_demo, qa_demo, release_manifest, source_bytes
 
 bearer=HTTPBearer(auto_error=False)
@@ -54,6 +55,11 @@ def install_team(app,store=None):
         payload=body.model_dump()
         if body.mode=="demo":
             payload.update(DEMO)
+            payload["require_ci"]=False
+        elif body.require_ci:
+            try:
+                if configuration() is None: raise ValueError("Configure DEVOPS_GITHUB_REPOSITORY first")
+            except ValueError as e: raise HTTPException(422,str(e)) from None
         return database.create(payload,current)
     @router.get("/tickets/{id}")
     def ticket(id:str,database=Depends(db),current=Depends(actor)):
@@ -73,11 +79,11 @@ def install_team(app,store=None):
         return change(database,t,"developed",current,development=development_demo())
     @router.post("/tickets/{id}/develop")
     def develop(id:str,body:Development,database=Depends(db),current=Depends(require("operator"))):
-        t=get(database,id);check(t,"planned","qa_failed")
+        t=get(database,id);check(t,"planned","qa_failed","developed","qa_passed","release_ready")
         if t["mode"]!="project":raise HTTPException(409,"Use the demo development stage")
         if t["state"]=="qa_failed" and body.commit==t["development"]["commit"]:
             raise HTTPException(409,"Record a new reviewed revision after failed QA")
-        return change(database,t,"developed",current,development=body.model_dump()|{"evidence_origin":"operator_attestation"},qa=None,release=None)
+        return change(database,t,"developed",current,development=body.model_dump()|{"evidence_origin":"operator_attestation"},qa=None,release=None,ci=None,decision=None)
     @router.post("/tickets/{id}/demo-qa")
     def demo_test(id:str,database=Depends(db),current=Depends(require("operator"))):
         t=get(database,id);check(t,"developed")
@@ -92,15 +98,34 @@ def install_team(app,store=None):
         if body.commit!=t["development"]["commit"]:raise HTTPException(409,"QA must match the recorded development commit")
         passed=body.failed==0 and body.passed>0 and body.reviewed_acceptance
         return change(database,t,"qa_passed" if passed else "qa_failed",current,qa=body.model_dump()|{"evidence_origin":"operator_attestation_not_independently_verified"})
+    @router.post("/tickets/{id}/refresh-ci")
+    def sync_ci(id:str,database=Depends(db),current=Depends(require("operator"))):
+        t=get(database,id);check(t,"developed","qa_passed","qa_failed","release_ready")
+        try: return refresh_ci(database,t)
+        except ValueError as e: raise HTTPException(409,str(e)) from None
     @router.post("/tickets/{id}/release")
     def release(id:str,body:Release,database=Depends(db),current=Depends(require("operator"))):
         t=get(database,id);check(t,"qa_passed")
-        try:manifest=release_manifest(t)
+        try:
+            if t.get("require_ci"): t=refresh_ci(database,t)
+            ci_gate(t)
+            manifest=release_manifest(t)
+            if t.get("require_ci"): manifest["verified_github_ci"]=t["ci"]
         except ValueError as e:raise HTTPException(409,str(e)) from None
         return change(database,t,"release_ready",current,release=manifest|body.model_dump())
     @router.post("/tickets/{id}/decision")
     def decide(id:str,body:Decision,database=Depends(db),current=Depends(require("approver"))):
         t=get(database,id);check(t,"release_ready")
+        if body.approve:
+            try:
+                if t.get("require_ci"): t=refresh_ci(database,t)
+                ci_gate(t)
+                if t.get("require_ci"):
+                    previous=t["release"]["verified_github_ci"]
+                    current_ci=t["ci"]
+                    if (previous["run_id"],previous["run_attempt"])!=(current_ci["run_id"],current_ci["run_attempt"]):
+                        raise ValueError("CI run changed; submit a fresh development and release review")
+            except (ValueError,KeyError) as e: raise HTTPException(409,"Release CI gate not satisfied: "+str(e)) from None
         return change(database,t,"approved_for_manual_release" if body.approve else "rejected",current,decision=body.model_dump()|{"actor":current})
     @router.get("/tickets/{id}/demo-source")
     def demo_source(id:str,database=Depends(db),current=Depends(actor)):

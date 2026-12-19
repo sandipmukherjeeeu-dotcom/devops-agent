@@ -14,6 +14,7 @@ class Ticket(Strict):
     acceptance: list[Long] = Field(min_length=1, max_length=10)
     mode: Literal["demo", "project"] = "project"
     ai_advice: bool = False
+    require_ci: bool = False
 
 class Development(Strict):
     commit: Sha

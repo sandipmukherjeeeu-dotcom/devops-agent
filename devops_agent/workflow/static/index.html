@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workflow | DevOps Agent</title><link rel="stylesheet" href="/workflow-assets/style.css"><script defer src="/workflow-assets/app.js"></script></head>
+<body>
+<header><div class="brand"><span class="logo">D_</span><div>DevOps Agent<small>Engineering workspace</small></div></div><nav><a href="/">Infrastructure</a><a href="/team">Delivery team</a><a class="active" href="/workflow" aria-current="page">Workflow</a><a href="/docs">API</a></nav><span id="identity" class="identity">Disconnected</span></header>
+<main>
+<div class="topline"><div><h1>Delivery workflow</h1><p>Inspect each handoff, review evidence and follow the quality gates.</p></div><a href="/team" class="outline">+ Create work item</a></div>
+<section class="access"><form id="login"><label for="token">Access token</label><input id="token" type="password" autocomplete="off" placeholder="Enter assigned role token" required><button>Connect</button><button id="disconnect" type="button" class="quiet">Disconnect</button></form><div class="ticket-picker"><label for="ticket">Work item</label><select id="ticket" disabled><option value="">Connect to load work items</option></select><button id="refresh" class="quiet" disabled>Refresh</button></div></section>
+<div id="notice" role="status" aria-live="polite"></div>
+<section class="summary" aria-label="Work item overview"><div><small>Work item</small><strong id="ticket-title">No ticket selected</strong></div><div><small>Pipeline stage</small><strong id="stage">—</strong></div><div><small>QA evidence</small><strong id="qa-count">—</strong></div><div><small>CI gate</small><strong id="ci-summary">—</strong></div></section>
+<div class="workspace">
+<section class="graph-panel">
+<div class="graph-head"><div><h2>Workflow canvas</h2><small id="observation">Select a work item</small></div><div class="tools" aria-label="Canvas controls"><button id="zoom-out" class="quiet" title="Zoom out" aria-label="Zoom out">−</button><span id="zoom-value">100%</span><button id="zoom-in" class="quiet" title="Zoom in" aria-label="Zoom in">+</button><button id="fit" class="quiet">Fit</button></div></div>
+<div id="viewport" tabindex="0" aria-label="Workflow graph. Drag the background to pan. Use buttons to zoom."><div id="world"><canvas id="connections" width="1430" height="610" aria-hidden="true"></canvas><div id="nodes"></div></div></div>
+<div class="legend"><span><i class="ok"></i>Complete</span><span><i class="ready"></i>Ready</span><span><i class="bad"></i>Blocked</span><span><i class="idle"></i>Waiting / optional</span><span class="hint">Drag canvas to pan · Select a node to inspect</span></div>
+</section>
+<aside class="inspector"><div class="inspector-top"><small>Selected stage</small><h2 id="selected-title">Select a node</h2><span id="selected-state" class="state-badge">Waiting</span></div><div id="evidence">Connect and select a work item to inspect evidence.</div><div id="actions"></div><section class="activity"><h3>Recent activity</h3><div id="events">No activity loaded.</div></section></aside>
+</div></main>
+<footer>Evidence-driven workflow · Human approval does not deploy infrastructure or software.</footer>
+</body></html>
